@@ -1,0 +1,3 @@
+# Maakit sifir bagimlilik ile calisir (yalnizca Python 3.8+ stdlib).
+# Ekstra ozellikler icin (istege bagli):
+# requests==2.32.0

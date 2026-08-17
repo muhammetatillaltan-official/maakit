@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+.env
+*.txt.report
+hackit_report_*.txt
+hackit_report_*.json
+wordlist.txt
+.DS_Store
