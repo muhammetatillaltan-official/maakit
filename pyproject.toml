@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maakit"
-version = "3.0.0"
+version = "3.1.0"
 description = "Cok amacli MULTI-TOOL: OSINT, sosyal medya (20+ platform), recon, Discord webhook (URL Sniper/Swapper), GitHub (66 arac, sifir bagimlilik)"
 readme = "README.md"
 requires-python = ">=3.8"

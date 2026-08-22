@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Maakit v3.0.0 - cok amacli MULTI-TOOL giris noktasi.
+"""Maakit v3.1.0 - cok amacli MULTI-TOOL giris noktasi.
 Calistirma: python -m maakit  |  python run.py  |  maakit <komut>"""
 import sys
 
@@ -31,7 +31,7 @@ MENU = """
   [ 7] Kisa URL ac (unshorten)
   [ 8] Breach taramasi (eposta/kullanici)
 
-{magenta}{b}02 | SOSYAL MEDYA  (20+ platform){end}
+{red}{b}02 | SOSYAL MEDYA  (20+ platform){end}
   [ 9] Instagram profil bilgisi        {d}(yildiz gerekli){end}
   [10] Instagram hesap kontrol          {d}(yildiz gerekli){end}
   [11] TikTok profil bilgisi            {d}(yildiz gerekli){end}
@@ -117,7 +117,8 @@ def show_banner():
                              "║   OSINT • SOSYAL MEDYA • RECON • DISCORD • GITHUB • TEKNIK     ║",
                              "║   66 arac | sifir bagimlilik | Python 3.8+                     ║"]
     print(C.D + BORDER_TOP + C.END)
-    print(gradient("\n".join(lines), [C.CY, C.B, C.M, C.R, C.Y, C.G]))
+    from .core import FIRE
+    print(gradient("\n".join(lines), FIRE))
     print(C.D + BORDER_BOT + C.END)
     print()
 
@@ -176,7 +177,7 @@ HELP_TEXT = """
   maakit unshorten <url>          Kisa URL ac
   maakit breach <eposta|kullanici>  Breach taramasi
 
-{magenta}SOSYAL MEDYA (20+ platform):{end}
+{red}SOSYAL MEDYA (20+ platform):{end}
   maakit bulk <kullanici>                        Tum platformlarda ara
   maakit social <platform> info <kullanici>      Profil bilgisi
   maakit social <platform> check <kullanici>     Hesap var mi?
@@ -727,7 +728,7 @@ def menu():
     from . import osint, recon, tools
     from . import github, discord, insta, tiktok, social
     show_banner()
-    print("Yeni surum v3.0.0! Star vererek bize destek ol:\n")
+    print("Yeni surum v3.1.0! Star vererek bize destek ol:\n")
     while True:
         print(MENU_TEXT)
         choice = _read(f"{C.B}Seciminiz [1-66]: {C.END}").lower()

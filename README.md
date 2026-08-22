@@ -2,12 +2,12 @@
 
 # 🛠️ Maakit — Multi-Tool
 
-**OSINT • Sosyal Medya • Recon • Discord Webhook • GitHub — tek araçta 66 modül — v3.0.0**
+**OSINT • Sosyal Medya • Recon • Discord Webhook • GitHub — tek araçta 66 modül — v3.1.0**
 
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Dependencies](https://img.shields.io/badge/Dependencies-ZERO-success)
-![Version](https://img.shields.io/badge/Version-3.0.0-blue)
+![Version](https://img.shields.io/badge/Version-3.1.0-red)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
 **Maakit**, tek komutla çalışan, sıfır harici bağımlılıkla (yalnızca Python standart kütüphanesi) 66 aracı bir araya getiren **çok amaçlı bir multi-tool'dur**:
@@ -172,7 +172,7 @@ maakit tiktok info <kullanici>   # ⭐
 
 ```
 maakit/
-├── __init__.py     # v3.0.0
+├── __init__.py     # v3.1.0
 ├── __main__.py     # banner + 66 araçlık menü + CLI + star kapısı + config
 ├── core.py         # renkler, konfigürasyon, proxy destekli HTTP, rapor
 ├── osint.py        # 87+ platform kullanıcı/email/phone/ip/domain/breach

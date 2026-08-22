@@ -25,6 +25,14 @@ class C:
     C = CY  # eski modullerdeki C.C kullanimi icin alias
     W = _ESC + "97m"; D = _ESC + "90m"; BOLD = _ESC + "1m"
     U = _ESC + "4m"; REV = _ESC + "7m"; END = _ESC + "0m"
+    # 256 renk: kirmizi ates gradyan palette
+    R1 = _ESC + "38;5;196m"  # parlak kirmizi
+    R2 = _ESC + "38;5;202m"  # kirmizi-turuncu
+    R3 = _ESC + "38;5;208m"  # turuncu
+    R4 = _ESC + "38;5;214m"  # turuncu-sari
+    R5 = _ESC + "38;5;220m"  # sari
+
+FIRE = [C.R1, C.R2, C.R3, C.R4, C.R5]
 
 # Windows konsolunda Unicode/box-drawing karakterler icin UTF-8 cikti
 if platform.system() == "Windows":
@@ -55,7 +63,7 @@ def err(msg):
 def raw(msg=""):
     print(_d(msg))
 
-def banner(text, width=56, color=C.M):
+def banner(text, width=56, color=C.R):
     pad = max(0, width - len(text) - 4)
     print(color + "=" * width + C.END)
     print(color + "| " + C.BOLD + text + " " * pad + "|" + C.END)
@@ -68,7 +76,7 @@ def title(text):
 def gradient(text, colors=None):
     """Metni renk gradyaniyla yazdir (her satir icin renk degisir)."""
     if colors is None:
-        colors = [C.CY, C.B, C.M, C.R, C.Y, C.G]
+        colors = FIRE
     lines = text.splitlines()
     out = []
     n = len(colors)
