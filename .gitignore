@@ -9,6 +9,10 @@ venv/
 *.txt.report
 hackit_report_*.txt
 hackit_report_*.json
-wordlist.txt
-.DS_Store
 maakit_report_*.txt
+maakit_report_*.json
+wordlist.txt
+sniper_*.txt
+swapped_*.txt
+found_*.txt
+.DS_Store

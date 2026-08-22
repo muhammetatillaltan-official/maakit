@@ -5,8 +5,8 @@ with open("README.md", encoding="utf-8") as f:
 
 setup(
     name="maakit",
-    version="2.0.0",
-    description="Maakit - OSINT odakli cok amacli kesif ve guvenlik araci (40 arac, sifir bagimlilik)",
+    version="3.0.0",
+    description="Maakit - cok amacli MULTI-TOOL: OSINT, sosyal medya (20+ platform), recon, Discord webhook (URL Sniper/Swapper), GitHub (66 arac, sifir bagimlilik)",
     long_description=long_description,
     long_description_content_type="text/markdown",
     author="Maakit",

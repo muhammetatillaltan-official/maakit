@@ -4,13 +4,13 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "maakit"
-version = "2.0.0"
-description = "OSINT odakli cok amacli kesif ve guvenlik araci (sifir bagimlilik, 8 kategori / 40 arac)"
+version = "3.0.0"
+description = "Cok amacli MULTI-TOOL: OSINT, sosyal medya (20+ platform), recon, Discord webhook (URL Sniper/Swapper), GitHub (66 arac, sifir bagimlilik)"
 readme = "README.md"
 requires-python = ">=3.8"
 license = { text = "MIT" }
 authors = [{ name = "Maakit" }]
-keywords = ["osint", "recon", "footprinting", "security", "pentest", "sherlock"]
+keywords = ["osint", "recon", "footprinting", "security", "pentest", "sherlock", "discord", "webhook", "sniper", "swapper"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",

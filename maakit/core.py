@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""core.py - renk, HTTP, cikti ve rapor yardimcilari (sifir bagimlilik)."""
+"""core.py - renk, HTTP, konfigurasyon, cikti ve rapor yardimcilari (sifir bagimlilik)."""
 import json
 import os
 import platform
@@ -7,6 +7,9 @@ import re
 import socket
 import ssl
 import sys
+import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import datetime
@@ -18,9 +21,18 @@ _ESC = "\x1b["
 
 class C:
     R = _ESC + "91m"; G = _ESC + "92m"; Y = _ESC + "93m"
-    B = _ESC + "94m"; M = _ESC + "95m"; C = _ESC + "96m"
+    B = _ESC + "94m"; M = _ESC + "95m"; CY = _ESC + "96m"
+    C = CY  # eski modullerdeki C.C kullanimi icin alias
     W = _ESC + "97m"; D = _ESC + "90m"; BOLD = _ESC + "1m"
-    END = _ESC + "0m"
+    U = _ESC + "4m"; REV = _ESC + "7m"; END = _ESC + "0m"
+
+# Windows konsolunda Unicode/box-drawing karakterler icin UTF-8 cikti
+if platform.system() == "Windows":
+    for _s in (sys.stdout, sys.stderr):
+        try:
+            _s.reconfigure(encoding="utf-8", errors="replace")
+        except Exception:
+            pass
 
 def _d(s):
     try:
@@ -51,27 +63,153 @@ def banner(text, width=56, color=C.M):
 
 def title(text):
     print()
-    print(C.BOLD + C.C + "== " + _d(text) + " ==" + C.END)
+    print(C.BOLD + C.CY + "== " + _d(text) + " ==" + C.END)
+
+def gradient(text, colors=None):
+    """Metni renk gradyaniyla yazdir (her satir icin renk degisir)."""
+    if colors is None:
+        colors = [C.CY, C.B, C.M, C.R, C.Y, C.G]
+    lines = text.splitlines()
+    out = []
+    n = len(colors)
+    for i, ln in enumerate(lines):
+        out.append(colors[i % n] + ln + C.END)
+    return "\n".join(out)
+
+def hr(char="─", width=58, color=C.D):
+    return color + char * width + C.END
+
+# ---------------- Konfigurasyon ----------------
+CONFIG = {
+    "timeout": 12,       # HTTP zaman asimi (saniye)
+    "threads": 16,       # varsayilan paralel is parcasi
+    "delay": 0.0,        # islemler arasi bekleme (saniye)
+    "proxy": None,       # ornek: http://127.0.0.1:8080
+    "output": "text",    # text | json
+    "verbose": False,    # ayrintili cikti
+}
+
+_CONFIG_LOCK = threading.Lock()
+_CONFIG_FILE = os.path.join(os.path.expanduser("~"), ".maakit_config.json")
+
+def _load_config():
+    """Kayitli teknik ayarlari dosyadan yukle (yoksa varsayilanlar)."""
+    try:
+        if os.path.exists(_CONFIG_FILE):
+            with open(_CONFIG_FILE, "r", encoding="utf-8") as f:
+                data = json.load(f)
+            for k, v in data.items():
+                if k in CONFIG:
+                    try:
+                        CONFIG[k] = set_cfg_value(k, v)
+                    except Exception:
+                        pass
+    except Exception:
+        pass
+
+def set_cfg_value(k, v):
+    """Tek bir ayari dogrula ve yeni degeri don. Hata durumunda raise eder."""
+    if k == "timeout":
+        nv = int(v)
+        if not 1 <= nv <= 300:
+            raise ValueError("timeout 1-300 arasi olmali")
+        return nv
+    if k == "threads":
+        nv = int(v)
+        if not 1 <= nv <= 512:
+            raise ValueError("threads 1-512 arasi olmali")
+        return nv
+    if k == "delay":
+        nv = float(v)
+        if nv < 0 or nv > 3600:
+            raise ValueError("delay 0-3600 arasi olmali")
+        return nv
+    if k == "proxy":
+        return (v.strip() or None) if isinstance(v, str) else v
+    if k == "output":
+        nv = (v or "text").strip().lower()
+        if nv not in ("text", "json"):
+            raise ValueError("output 'text' veya 'json' olmali")
+        return nv
+    if k == "verbose":
+        return str(v).strip().lower() in ("1", "true", "yes", "evet", "on")
+    raise KeyError(k)
+
+def _save_config():
+    """Mevcut ayarlari dosyaya yaz."""
+    try:
+        with open(_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(CONFIG, f, ensure_ascii=False, indent=2)
+    except Exception:
+        pass
+
+_load_config()
+
+def get_cfg(key=None):
+    with _CONFIG_LOCK:
+        if key is None:
+            return dict(CONFIG)
+        return CONFIG.get(key)
+
+def set_cfg(key, value):
+    """Konfigurasyon degeri ayarla (dogrulamali + dosyaya kaydeder)."""
+    with _CONFIG_LOCK:
+        k = key.lower()
+        if k not in CONFIG:
+            return False
+        CONFIG[k] = set_cfg_value(k, value)
+        _save_config()
+        return True
+
+def show_cfg():
+    """Aktif teknik ayarlari goster."""
+    title("TEKNIK AYARLAR")
+    labels = {
+        "timeout": "HTTP zaman asimi",
+        "threads": "Paralel is parcasi",
+        "delay": "Istek arasi gecikme",
+        "proxy": "Proxy (HTTP)",
+        "output": "Cikti formati",
+        "verbose": "Ayrintili mod",
+    }
+    for k, v in CONFIG.items():
+        col = C.G if v not in (None, False, "text") else C.W
+        raw(f"   {C.C}{k:<10}{C.END} {col}{v!r:<12}{C.END} {labels.get(k, '')}")
 
 # ---------------- HTTP ----------------
 UA = ("Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
       "(KHTML, like Gecko) Chrome/124.0 Safari/537.36")
 
-def http_get(url, timeout=12, headers=None, redirects=True, raw_resp=False):
+def _opener(timeout):
+    """Proxy + SSL destekli url opener olustur (CONFIG['proxy'] kullanir)."""
+    handlers = []
+    proxy = get_cfg("proxy")
+    if proxy:
+        try:
+            handlers.append(urllib.request.ProxyHandler({"http": proxy, "https": proxy}))
+        except Exception:
+            pass
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    handlers.append(urllib.request.HTTPSHandler(context=ctx))
+    return urllib.request.build_opener(*handlers)
+
+def http_get(url, timeout=None, headers=None, redirects=True, raw_resp=False):
     """Basit GET istegi. (data, status, final_url, resp_headers) dondurur."""
+    if timeout is None:
+        timeout = get_cfg("timeout")
     h = {"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8"}
     if headers:
         h.update(headers)
     req = urllib.request.Request(url, headers=h)
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
     data = b""
     status = 0
     final_url = url
     rheaders = {}
+    opener = _opener(timeout)
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+        with opener.open(req, timeout=timeout) as r:
             data = r.read()
             status = r.status
             final_url = r.geturl()
@@ -140,9 +278,11 @@ def is_valid_phone(s):
 
 # ---------------- Rapor ----------------
 _report = []
+_report_lock = threading.Lock()
 
 def log(kind, text):
-    _report.append(f"[{kind.upper()}] {text}")
+    with _report_lock:
+        _report.append(f"[{kind.upper()}] {text}")
 
 def save_report(path=None):
     if path is None:
@@ -151,8 +291,9 @@ def save_report(path=None):
         with open(path, "w", encoding="utf-8") as f:
             f.write("Maakit Rapor - " + datetime.now().strftime("%Y-%m-%d %H:%M:%S") + "\n")
             f.write("=" * 60 + "\n")
-            for line in _report:
-                f.write(line + "\n")
+            with _report_lock:
+                for line in _report:
+                    f.write(line + "\n")
             f.write("=" * 60 + "\n")
         ok(f"Rapor kaydedildi: {path}")
         return path
@@ -173,8 +314,10 @@ def json_out(obj, path=None):
         return None
 
 # ---------------- Genel istek (method + data destekli) ----------------
-def http_request(method, url, timeout=12, headers=None, data=None, raw_resp=False):
+def http_request(method, url, timeout=None, headers=None, data=None, raw_resp=False):
     """Genel HTTP istegi (GET/POST/PUT/DELETE). (text, status, final_url, rheaders) dondurur."""
+    if timeout is None:
+        timeout = get_cfg("timeout")
     h = {"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8"}
     if headers:
         h.update(headers)
@@ -188,15 +331,13 @@ def http_request(method, url, timeout=12, headers=None, data=None, raw_resp=Fals
         else:
             body = data
     req = urllib.request.Request(url, data=body, headers=h, method=method.upper())
-    ctx = ssl.create_default_context()
-    ctx.check_hostname = False
-    ctx.verify_mode = ssl.CERT_NONE
     data_b = b""
     status = 0
     final_url = url
     rheaders = {}
+    opener = _opener(timeout)
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+        with opener.open(req, timeout=timeout) as r:
             data_b = r.read()
             status = r.status
             final_url = r.geturl()
@@ -221,13 +362,42 @@ def http_request(method, url, timeout=12, headers=None, data=None, raw_resp=Fals
     return text, status, final_url, rheaders
 
 # ---------------- Girdi ----------------
-def prompt(msg, secret=False):
+def prompt(msg, secret=False, default=None):
     """Renkli girdi istemi. EOF/CTRL-C'de None doner."""
+    suf = f" [{default}]" if default is not None else ""
     try:
         if secret:
             import getpass
-            return getpass.getpass(f"{C.Y}{msg}{C.END} ").strip()
-        return input(f"{C.Y}{msg}{C.END} ").strip()
+            v = getpass.getpass(f"{C.Y}{msg}{suf}{C.END} ").strip()
+        else:
+            v = input(f"{C.Y}{msg}{suf}{C.END} ").strip()
+        if not v and default is not None:
+            return default
+        return v
     except (EOFError, KeyboardInterrupt):
         print()
         return None
+
+# ---------------- Yardimci: ilerleme sayaci ----------------
+class Counter:
+    """Is parcasi sayaci: total/ok/hit + canli gorunum."""
+    def __init__(self, total=0, label=""):
+        self.total = total
+        self.label = label
+        self.done = 0
+        self.hits = 0
+        self._lock = threading.Lock()
+        self._start = time.time()
+
+    def tick(self, hit=False):
+        with self._lock:
+            self.done += 1
+            if hit:
+                self.hits += 1
+
+    def elapsed(self):
+        return time.time() - self._start
+
+    def summary(self):
+        return (f"{self.label} ilerleme: {self.done}/{self.total} "
+                f"(bulunan: {self.hits}) suresi: {self.elapsed():.1f}s")
