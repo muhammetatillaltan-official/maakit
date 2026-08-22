@@ -1,9 +1,10 @@
 # -*- coding: utf-8 -*-
-"""recon.py - subdomain kesfi, port tarama, web kesif, dizin fuzz."""
+"""recon.py - subdomain kesfi, port tarama, web kesif, dizin fuzz, SSL/DNS/MAC."""
 import concurrent.futures as cf
 import json
 import re
 import socket
+import ssl as _ssl
 
 from . import core
 from .core import C, err, info, log, ok, raw, title, warn
@@ -264,3 +265,133 @@ def dir_fuzz(url, wordlist=None, threads=15):
         color = C.G if status == 200 else (C.Y if status in (301, 302) else C.D)
         raw(f"   {color}[{status}]{C.END} {target}")
     return hits
+
+# ------------------------------------------------------------
+# SSL/TLS BILGISI
+# ------------------------------------------------------------
+def ssl_info(host, port=443):
+    """SSL/TLS sertifika ve el sikismasi bilgisi."""
+    title(f"SSL/TLS BILGISI: {host}:{port}")
+    log("RECON", f"ssl info: {host}:{port}")
+    ctx = _ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = _ssl.CERT_NONE
+    try:
+        with socket.create_connection((host, port), timeout=10) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ss:
+                der = ss.getpeercert(binary_form=True)
+                info(f"TLS surum: {ss.version()}")
+                info(f"Sifreleme: {ss.cipher()}")
+                try:
+                    cert = _ssl._ssl._test_decode_cert(der)
+                except Exception:
+                    cert = None
+                if not cert:
+                    try:
+                        pem = _ssl.DER_cert_to_PEM_cert(der)
+                        cert = {"pem": pem}
+                    except Exception:
+                        cert = {"pem": "-"}
+                ok("Sertifika:")
+                subj = cert.get("subject", ())
+                if subj:
+                    cn = [v for k, v in subj if k == "commonName"]
+                    if cn:
+                        raw(f"   CN: {cn[0]}")
+                raw(f"   Veren (issuer): {_fmt_issuer(cert.get('issuer', ()))}")
+                if cert.get("notBefore"):
+                    raw(f"   Gecerlilik baslangici: {cert.get('notBefore')}")
+                if cert.get("notAfter"):
+                    raw(f"   Gecerlilik sonu: {cert.get('notAfter')}")
+                if cert.get("serialNumber"):
+                    raw(f"   Seri no: {cert.get('serialNumber')}")
+                if cert.get("subjectAltName"):
+                    san = [f"{t}:{v}" for t, v in cert.get("subjectAltName")]
+                    raw(f"   SAN: {', '.join(san[:20])}")
+                if "pem" in cert and cert.get("pem") != "-":
+                    raw(f"   PEM: {cert['pem'][:120].replace(chr(10), ' ')}...")
+    except Exception as e:
+        err(f"SSL/TLS baglanti basarisiz: {e}")
+
+def _fmt_issuer(issuer):
+    if not issuer:
+        return "-"
+    parts = [f"{k}={v}" for k, v in issuer]
+    return ", ".join(parts[:8]) if parts else "-"
+
+# ------------------------------------------------------------
+# DNS SORGU
+# ------------------------------------------------------------
+def dns_query(name, rdtype="A"):
+    """DNS-over-HTTPS ile kayit sorgusu."""
+    title(f"DNS SORGU: {name} ({rdtype})")
+    rdtype = rdtype.upper()
+    recs = core.dns_resolve(name, rdtype)
+    if not recs:
+        warn(f"{rdtype} kaydi bulunamadi (veya DNS yanit vermedi).")
+        return []
+    ok(f"{len(recs)} kayit:")
+    seen = set()
+    for r in recs:
+        d = r["data"]
+        if d in seen:
+            continue
+        seen.add(d)
+        raw(f"   {C.C}{r['type']:<6}{C.END} {d}")
+    log("RECON", f"dns {name} {rdtype}: {len(recs)} kayit")
+    return recs
+
+# ------------------------------------------------------------
+# MAC VENDOR
+# ------------------------------------------------------------
+def mac_vendor(mac):
+    """MAC adresi uretici (OUI) sorgusu."""
+    title(f"MAC VENDOR: {mac}")
+    mac = mac.strip().lower().replace(":", "").replace("-", "").replace(".", "")
+    if len(mac) < 6 or not re.match(r"^[0-9a-f]+$", mac):
+        err("Gecersiz MAC adresi (6+ hex karakter gerekli).")
+        return None
+    oui = mac[:6].upper()
+    log("RECON", f"mac vendor: {oui}")
+    # 1. maclookup.app (JSON, ucretsiz)
+    url = f"https://api.maclookup.app/v2/macs/{oui}"
+    text, status, _, _ = core.http_get(url, timeout=12,
+                                       headers={"Accept": "application/json"})
+    if status == 200 and text:
+        try:
+            j = json.loads(text)
+        except Exception:
+            j = None
+        if j and j.get("success"):
+            ok(f"Uretici: {j.get('company') or j.get('name') or 'bilinmiyor'}")
+            raw(f"   Adres: {j.get('address') or '-'}")
+            raw(f"   Ulke: {j.get('country') or '-'}")
+            raw(f"   Baslangic: {j.get('start_hex')}  Bitis: {j.get('end_hex')}")
+            raw(f"   Blok tipi: {j.get('block_type') or '-'}")
+            return j.get("company")
+    # 2. macvendors.com (duz metin)
+    url2 = f"https://api.macvendors.com/{oui}"
+    text2, status2, _, _ = core.http_get(url2, timeout=12)
+    if status2 == 200 and text2 and len(text2) < 200:
+        ok(f"Uretici: {text2.strip()}")
+        return text2.strip()
+    warn("MAC vendor servisleri yanit vermedi.")
+    return None
+
+# ------------------------------------------------------------
+# HTTP HEADER GOSTER
+# ------------------------------------------------------------
+def http_headers(url):
+    """Bir URL'nin tum HTTP yanit basliklarini goster."""
+    title(f"HTTP BASLIKLARI: {url}")
+    if not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    text, status, final, hdrs = core.http_get(url, timeout=15, raw_resp=True)
+    if status == 0:
+        err("Siteye ulasilamadi.")
+        return
+    ok(f"HTTP {status}  ({final})")
+    for k in sorted(hdrs):
+        raw(f"   {C.C}{k:<28}{C.END} {hdrs[k][:180]}")
+    log("RECON", f"headers {url}: {status}")
+    return hdrs

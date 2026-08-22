@@ -2,184 +2,164 @@
 
 # 🛠️ Maakit
 
-**OSINT odaklı çok amaçlı etik hackleme & keşif aracı**
+**OSINT odaklı çok amaçlı etik hackleme & keşif aracı — v2.0.0**
 
 ![Python](https://img.shields.io/badge/Python-3.8%2B-3776AB?logo=python&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-green)
 ![Dependencies](https://img.shields.io/badge/Dependencies-ZERO-success)
+![Version](https://img.shields.io/badge/Version-2.0.0-blue)
 ![Platform](https://img.shields.io/badge/Platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)
 
-**Maakit**, açık kaynak istihbaratı (OSINT) ağırlıklı, tek komutla çalışan çok modüllü bir güvenlik keşif aracıdır.
-Kullanıcı adı izleme, e-posta/telefon/IP/alan adı analizi, subdomain keşfi, port tarama, web keşif, dizin fuzz,
-hash analizi, sifre uretici ve wordlist uretici gibi 14+ modulu **sifir harici bagimlilikla** (yalnizca Python stdlib) barindirir.
+**Maakit** açık kaynak istihbaratı (OSINT) ağırlıklı, tek komutla çalışan çok modüllü bir güvenlik keşif aracıdır.
+8 kategori altında **40 araç**: kullanıcı adı izleme, e-posta/telefon/IP/alan adı analizi, subdomain keşfi, port tarama,
+web keşif, dizin fuzz, SSL/TLS analizi, hash analizi, şifre üretici, wordlist üretici ve **Discord / Instagram / TikTok / GitHub** modülleri.
+Tamamı **sıfır harici bağımlılıkla** (yalnızca Python standart kütüphanesi) çalışır.
 
-> ⚠️ **Yalnizca yetkili guvenlik testleri, kendi varliklariniz ve egitim amaclari icin kullanin.**
-> Hedef sisteme yonelik yetkisiz tarama/kesif yapmak cogu ulkede yasadisidir. Sorumluluk kullanicidadir.
+> ⚠️ **Yalnızca yetkili güvenlik testleri, kendi varlıklarınız ve eğitim amaçları için kullanın.**
+> Hedef sisteme yönelik yetkisiz tarama/keşif yapmak çoğu ülkede yasadışıdır. Sorumluluk kullanıcıdadır.
 
 </div>
 
----
+## ✨ Özellikler
 
-## ✨ Özellikler (Modüller)
+| Kategori | Araçlar |
+|---|---|
+| 🔍 **OSINT** | Kullanıcı adı arama (87+ platform), e-posta OSINT, telefon OSINT, IP OSINT, alan adı OSINT, subdomain keşfi, kısa URL açma |
+| 🌐 **RECON** | Port tarama, web keşif, dizin fuzz, SSL/TLS bilgisi, DNS sorgu, MAC vendor, HTTP başlıkları |
+| 🧰 **TOOLS** | Hash tanımlama + lookup, şifre üretici, wordlist üretici, decoder, pwned şifre kontrolü, şifre gücü, metin hash |
+| 💬 **DISCORD** ⭐ | Token bilgisi, kullanıcı lookup, davet bilgisi, webhook bilgi/send, bot kontrol |
+| 📸 **INSTAGRAM** ⭐ | Profil bilgisi (takipçi/takip, gönderi, bio), kullanıcı varlık kontrolü |
+| 🎵 **TIKTOK** ⭐ | Profil bilgisi, kullanıcı varlık kontrolü |
+| 🐙 **GITHUB** | Whoami, kullanıcı, repo, **star kontrol**, repo e-posta, org, repo arama, kullanıcı repoları |
+| 📄 **RAPOR** | Rapor kaydetme / çıkış |
 
-### 🔍 OSINT (Öncelikli)
-| # | Modül | Açıklama |
-|---|-------|----------|
-| 1 | `user` | Kullanıcı adını **60+ platformda** arar (GitHub, Reddit, X, Instagram, TikTok, Steam, Twitch, Telegram, HackerOne, TryHackMe, HTB...) |
-| 2 | `email` | E-posta formatı, MX kayıtları, Gravatar hesabı, Google dork ipuçları ve **HIBP breach kontrolü** |
-| 3 | `phone` | Numara doğrulama, ülke/operatör/hat tipi tespiti (Veriphone API) + yerel analiz |
-| 4 | `ip` | IP geolocation: ülke, şehir, ISP, ASN, koordinat, proxy/hosting tespiti (ip-api.com) |
-| 5 | `domain` | DNS kayıtları (A/AAAA/MX/NS/TXT/CNAME/SOA) + **WHOIS** sorgusu |
-| 6 | `subdomain` | **crt.sh** sertifika günlüğü + 170+ kelimelik brute-force ile alt alan adı keşfi |
-| 14 | `pwned` | Şifrenin bilinen ihlallerde olup olmadığını **k-anonimlik** ile kontrol (PwnedPasswords) |
+### ⭐ Star Kapısı (Star Gate)
 
-### 🧭 RECON / TARAMA
-| # | Modül | Açıklama |
-|---|-------|----------|
-| 7 | `ports` | 50+ yaygın portta hızlı TCP connect taraması (threaded) |
-| 8 | `web` | HTTP başlıkları, **güvenlik başlıkları eksiklikleri** (CSP/HSTS/XFO...), teknoloji tespiti, robots.txt analizi, cookie güvenliği |
-| 9 | `fuzz` | 100+ ortak dizin/dosya yolu kontrolü (admin, .git/config, .env, phpmyadmin...) |
+Discord, Instagram ve TikTok kategorileri **yıldız gerektirir**:
+[github.com/muhammetatillaltan-official/maakit](https://github.com/muhammetatillaltan-official/maakit) deposuna
+yıldız vermiş bir GitHub hesabıyla çalışır. Akış şöyledir:
 
-### 🧰 TOOLS
-| # | Modül | Açıklama |
-|---|-------|----------|
-| 10 | `hashid` | Hash tipi tespiti (MD5, SHA-1/256/512, bcrypt, Django, WordPress phpass...) |
-| 11 | `passwd` | Kriptografik olarak güvenli şifre üretici (entropi bilgisiyle) |
-| 12 | `wordlist` | Anahtar kelimelerden kişiselleştirilmiş wordlist üretimi (leet + yıl kombinasyonları) |
-| 13 | `decode` | Base64 / URL / HEX / HTML entity çözücü |
+1. Araç bir **GitHub token** ister (`MAAKIT_GITHUB_TOKEN` ortam değişkeni veya etkileşimli giriş).
+2. Token doğrulanır ve hesabın repoyu yıldızlayıp yıldızlamadığı kontrol edilir
+   (fine-grained PAT'ler için sayfalı `/user/starred` ve `/repos/.../stargazers` yedek yolları kullanılır).
+3. Yıldız doğrulanırsa araç açılır; doğrulanamazsa işlem reddedilir.
 
----
+GitHub token'ı yalnızca doğrulama için kullanılır, hiçbir yere gönderilmez veya kaydedilmez.
 
-## 🚀 Kurulum
+## 📦 Kurulum
+
+### PyPI'den (önerilen)
 
 ```bash
-# 1. Depoyu klonla
+pip install maakit
+maakit version        # v2.0.0 yazdırmalı
+```
+
+### Kaynaktan
+
+```bash
 git clone https://github.com/muhammetatillaltan-official/maakit.git
 cd maakit
-
-# 2. Çalıştır (bağımlılık YOK, kurulum GEREKMEZ)
-python run.py --help
-
-# veya modül olarak:
-python -m maakit user <kullanici_adi>
+pip install .
+# veya geliştirme modu:
+pip install -e .
 ```
 
-İsteğe bağlı global kurulum:
+### Bağımlılıksız çalıştırma
 
 ```bash
-pip install .          # maakit komutu terminale eklenir
+python run.py          # menüyü başlatır
+python -m maakit user <kullanici>
 ```
 
-**Gereksinimler:** Python 3.8+ — harici paket gerekmez. Windows / Linux / macOS'ta çalışır.
+## 🚀 Kullanım
 
----
-
-## 📖 Kullanım
-
-### Interaktif Menü
-```bash
-python run.py
-```
-Menüden 1-16 arası modül seç, hedefi gir, sonuçları incele.
-
-### Komut Satırı
-```bash
-python run.py user <kullaniciadi>        # 60+ platformda kullanici adi ara
-python run.py email <eposta@example.com> # e-posta OSINT + breach
-python run.py phone <+905551234567>      # telefon analizi
-python run.py ip <IP_veya_host>          # konum/ISP/ASN
-python run.py domain <example.com>       # DNS + WHOIS
-python run.py subdomain <example.com>    # crt.sh + brute-force
-python run.py ports <host> [80,443]      # port tarama
-python run.py web <url>                  # header/teknoloji/robots
-python run.py fuzz <url>                 # dizin fuzz
-python run.py hashid <hash>              # hash tipi tespiti
-python run.py pwned <sifre>              # sifre ihlal kontrolu
-python run.py passwd 20                  # 20 karakterlik guclu sifre
-python run.py wordlist "ali,ayse,1995" wordlist.txt
-python run.py decode <base64_metin>
-python run.py save                       # raporu kaydet
-```
-
-### Örnek Çıktı
-```
-[+] 5 platformda bulundu:
-   GitHub            https://github.com/example
-   Reddit            https://www.reddit.com/user/example
-   ...
-[+] Ulke: Turkiye (TR)
-[+] ISP: Turk Telekom
-[-] X-Frame-Options eksik -> Clickjacking riski
-```
-
----
-
-## 🧪 Uçtan Uca Örnek Senaryo
+### İnteraktif Menü
 
 ```bash
-# 1. Kullanıcı adından başla
-python run.py user johndoe
-
-# 2. Bulunan e-postayı analiz et (HIBP_API_KEY=... python run.py email jd@example.com)
-python run.py email jd@example.com
-
-# 3. Alan adını incele
-python run.py domain example.com
-python run.py subdomain example.com
-
-# 4. Web sunucusunu tara
-python run.py web example.com
-python run.py ports example.com
-python run.py fuzz example.com
+maakit
 ```
 
----
+40 seçenekli menü açılır: `1-40` arası seçim yapın, `exit` ile çıkın.
 
-## 🔑 Opsiyonel API Anahtarları
-
-| Değişken | Modül | Nereden |
-|----------|-------|---------|
-| `HIBP_API_KEY` | `email` → breach kontrolü | [haveibeenpwned.com/API](https://haveibeenpwned.com/API/Key) |
+### CLI Örnekleri
 
 ```bash
-export HIBP_API_KEY="gizli-anahtar"
+# OSINT
+maakit user elonmusk              # 87+ platformda kullanıcı adı ara
+maakit email ornek@mail.com       # e-posta OSINT
+maakit phone +905551234567        # telefon OSINT
+maakit ip 8.8.8.8                 # IP OSINT
+maakit domain ornek.com           # DNS + WHOIS
+maakit subdomain ornek.com        # subdomain keşfi (crt.sh + brute)
+maakit unshorten https://t.co/x   # kısa URL aç
+
+# RECON
+maakit ports 192.168.1.1          # yaygın 20 port tara
+maakit ports 192.168.1.1 22,80,443
+maakit web https://ornek.com      # web keşif
+maakit fuzz https://ornek.com     # dizin fuzz
+maakit ssl ornek.com 443          # SSL/TLS bilgisi
+maakit dns ornek.com MX           # DNS kaydı
+maakit mac 00:11:22:AA:BB:CC      # MAC vendor
+maakit headers https://ornek.com  # HTTP başlıkları
+
+# TOOLS
+maakit hashid 5f4dcc3b5aa765d61d8327deb882cf99
+maakit pwned sifre123             # ihlal edilmiş şifre kontrolü
+maakit passwd 20                  # 20 karakterlik şifre üret
+maakit strength Parola!2024       # şifre gücü analizi
+maakit hashtext merhaba           # metin hash (MD5/SHA1/SHA256...)
+maakit wordlist ali,2024          # wordlist üret
+maakit decode aGVsbG8=            # base64/url/hex/rot13/base32/binary
+
+# GITHUB
+maakit github whoami
+maakit github repo muhammetatillaltan-official/maakit
+maakit github user muhammetatillaltan-official
+maakit github star                 # repoyu yıldızladınız mı?
+maakit github emails muhammetatillaltan-official/maakit
+
+# DISCORD / INSTAGRAM / TIKTOK (⭐ STAR GEREKLİ)
+maakit discord token <token>
+maakit discord webhook <url|id/token>
+maakit insta info <kullanici>
+maakit tiktok info <kullanici>
 ```
-Anahtar olmadan diğer tüm modüller tam çalışır; yalnızca HIBP atlanır.
 
----
+### Star gerektiren kategoriler için token
 
-## 🗂️ Proje Yapısı
+```bash
+# Windows (PowerShell)
+$env:MAAKIT_GITHUB_TOKEN="github_pat_..."
+# Linux / macOS
+export MAAKIT_GITHUB_TOKEN="github_pat_..."
+```
+
+## 📁 Proje Yapısı
 
 ```
 maakit/
-├── maakit/
-│   ├── __init__.py      # paket bilgisi
-│   ├── __main__.py      # giriş, CLI, interaktif menü
-│   ├── core.py          # renkler, HTTP, DNS-over-HTTPS, rapor
-│   ├── osint.py         # kullanıcı adı/e-posta/telefon/IP/domain/WHOIS/pwned
-│   ├── recon.py         # subdomain, port tarama, web keşif, dizin fuzz
-│   └── tools.py         # hash id, şifre/wordlist üretici, decoder
-├── run.py               # tek dosyalık başlatıcı
-├── setup.py             # pip install . desteği
-├── requirements.txt     # (sıfır zorunlu bağımlılık)
-└── README.md
+├── __init__.py     # v2.0.0
+├── __main__.py     # menü + CLI + star kapısı
+├── core.py         # renkler, HTTP yardımcıları, rapor
+├── osint.py        # 87+ platform kullanıcı/email/phone/ip/domain
+├── recon.py        # subdomain, port, web, fuzz, ssl, dns, mac, headers
+├── tools.py        # hash, şifre, wordlist, decode, strength
+├── github.py       # GitHub API + 3 katmanlı star kontrol
+├── discord.py      # Discord API
+├── insta.py        # Instagram API (web profil)
+└── tiktok.py       # TikTok (rehidrasyon verisi)
 ```
 
----
+## 🧪 Yayınlama (PyPI)
 
-## 🛡️ Yasal Uyarı (Disclaimer)
+```bash
+pip install build twine
+python -m build
+twine upload dist/*
+```
 
-Bu araç **eğitim ve yetkili güvenlik testleri** için geliştirilmiştir.
-- Yalnızca **sahibi olduğunuz** veya test için **yazılı izin aldığınız** sistemlerde kullanın.
-- OSINT verileri genellikle herkese açık kaynaklardan gelir; yine de yerel yasalara uyun.
-- Bu aracın kötüye kullanımından doğacak zararlardan geliştirici sorumlu değildir.
+## 📄 Lisans
 
----
-
-## 📜 Lisans
-
-[MIT](LICENSE) © 2026 Maakit
-
-## ⭐ Katkı
-
-Beğendiysen ⭐ ver, hata bulursan Issue aç, geliştirmek istersen PR gönder!
+[MIT](LICENSE) — serbestçe kullanın, geliştirin, paylaşın. ⭐ vererek destek olun!

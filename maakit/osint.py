@@ -1,25 +1,31 @@
 # -*- coding: utf-8 -*-
-"""osint.py - kullanici adi, e-posta, telefon, IP, alan adi, whois, ifsa verisi."""
+"""osint.py - kullanici adi, e-posta, telefon, IP, alan adi, whois, pwned, URL acma."""
 import concurrent.futures as cf
 import json
 import os
 import re
 import socket
-import time
+import urllib.error
 import urllib.parse
+import urllib.request
 
 from . import core
 from .core import C, err, info, log, ok, raw, title, warn
 
 # ============================================================
-# KULLANICI ADI ARAMA  (Sherlock benzeri, ~50 platform)
+# KULLANICI ADI ARAMA  (Sherlock benzeri, ~87 platform)
 # ============================================================
-# Her kayit: (platform, url_sablonu, hangi durum "var" sayilir)
 USER_PLATFORMS = [
     ("GitHub",          "https://github.com/{u}", 200),
     ("GitLab",          "https://gitlab.com/{u}", 200),
+    ("Codeberg",        "https://codeberg.org/{u}", 200),
+    ("Bitbucket",       "https://bitbucket.org/{u}/", 200),
+    ("SourceForge",     "https://sourceforge.net/u/{u}/", 200),
+    ("Replit",          "https://replit.com/@{u}", 200),
     ("Reddit",          "https://www.reddit.com/user/{u}", 200),
     ("X/Twitter",       "https://twitter.com/{u}", 200),
+    ("Threads",         "https://www.threads.net/@{u}", 200),
+    ("Bluesky",         "https://bsky.app/profile/{u}", 200),
     ("Instagram",       "https://www.instagram.com/{u}", 200),
     ("TikTok",          "https://www.tiktok.com/@{u}", 200),
     ("YouTube",         "https://www.youtube.com/@{u}", 200),
@@ -34,6 +40,7 @@ USER_PLATFORMS = [
     ("Dribbble",        "https://dribbble.com/{u}", 200),
     ("DeviantArt",      "https://www.deviantart.com/{u}", 200),
     ("ArtStation",      "https://www.artstation.com/{u}", 200),
+    ("VSCO",            "https://vsco.co/{u}/gallery", 200),
     ("Medium",          "https://medium.com/@{u}", 200),
     ("Dev.to",          "https://dev.to/{u}", 200),
     ("HackerNews",      "https://news.ycombinator.com/user?id={u}", 200),
@@ -45,7 +52,9 @@ USER_PLATFORMS = [
     ("OK",              "https://ok.ru/{u}", 200),
     ("Facebook",        "https://www.facebook.com/{u}", 200),
     ("LinkedIn",        "https://www.linkedin.com/in/{u}", 200),
+    ("Xing",            "https://www.xing.com/profile/{u}", 200),
     ("Mastodon.social", "https://mastodon.social/@{u}", 200),
+    ("mstdn.social",    "https://mstdn.social/@{u}", 200),
     ("WordPress",       "https://{u}.wordpress.com", 200),
     ("Blogspot",        "https://{u}.blogspot.com", 200),
     ("Tumblr",          "https://{u}.tumblr.com", 200),
@@ -68,6 +77,9 @@ USER_PLATFORMS = [
     ("CodeWars",        "https://www.codewars.com/users/{u}", 200),
     ("HackerRank",      "https://www.hackerrank.com/{u}", 200),
     ("LeetCode",        "https://leetcode.com/{u}/", 200),
+    ("Codeforces",      "https://codeforces.com/profile/{u}", 200),
+    ("Topcoder",        "https://profiles.topcoder.com/{u}", 200),
+    ("Exercism",        "https://exercism.org/profiles/{u}", 200),
     ("StackOverflow",   "https://stackoverflow.com/users/{u}", 200),
     ("NPM",             "https://www.npmjs.com/~{u}", 200),
     ("PyPI",            "https://pypi.org/user/{u}/", 200),
@@ -76,6 +88,20 @@ USER_PLATFORMS = [
     ("Roblox",          "https://www.roblox.com/user.aspx?username={u}", 200),
     ("Chess.com",       "https://www.chess.com/member/{u}", 200),
     ("Lichess",         "https://lichess.org/@/{u}", 200),
+    ("Wattpad",         "https://www.wattpad.com/user/{u}", 200),
+    ("Pastebin",        "https://pastebin.com/u/{u}", 200),
+    ("AniList",         "https://anilist.co/user/{u}", 200),
+    ("Kitsu",           "https://kitsu.app/users/{u}", 200),
+    ("itch.io",         "https://{u}.itch.io", 200),
+    ("Newgrounds",      "https://{u}.newgrounds.com", 200),
+    ("Kongregate",      "https://www.kongregate.com/accounts/{u}", 200),
+    ("GameJolt",        "https://gamejolt.com/@{u}", 200),
+    ("Rumble",          "https://rumble.com/user/{u}", 200),
+    ("Odysee",          "https://odysee.com/@{u}", 200),
+    ("Minds",           "https://www.minds.com/{u}/", 200),
+    ("Gab",             "https://gab.com/{u}", 200),
+    ("Wellfound",       "https://wellfound.com/u/{u}", 200),
+    ("Fiverr",          "https://www.fiverr.com/{u}", 200),
 ]
 
 def _check_one(item, username):
@@ -83,13 +109,13 @@ def _check_one(item, username):
     url = tpl.format(u=username)
     _, status, _, _ = core.http_get(url, timeout=8)
     if status in (0, 403, 429):
-        return None  # engellendi / zaman asimi -> belirsiz
+        return None
     if hit == 200:
         return (name, url) if status == 200 else None
     return (name, url) if status != 200 else None
 
-def username_search(username, threads=12):
-    """Kullanici adini ~60 platformda ara."""
+def username_search(username, threads=16):
+    """Kullanici adini ~87 platformda ara."""
     title(f"KULLANICI ADI OSINT: {username}")
     log("OSINT", f"username search: {username}")
     found, unclear = [], []
@@ -102,7 +128,7 @@ def username_search(username, threads=12):
             elif res:
                 found.append(res)
     found.sort()
-    ok(f"{len(found)} platformda bulundu:")
+    ok(f"{len(found)} platformda bulundu ({len(USER_PLATFORMS)} kontrol edildi):")
     for name, url in found:
         raw(f"   {C.G}{name:<18}{C.END} {url}")
     if unclear:
@@ -139,8 +165,8 @@ def email_lookup(email):
     if ip:
         ok(f"Alan adi IP'si: {ip}")
 
-    # Gravatar
-    h = __import__("hashlib").md5(email.encode()).hexdigest()
+    import hashlib
+    h = hashlib.md5(email.encode()).hexdigest()
     gurl = f"https://www.gravatar.com/{h}?d=404"
     _, gs, _, _ = core.http_get(gurl, timeout=8)
     if gs == 200:
@@ -149,7 +175,6 @@ def email_lookup(email):
     else:
         info("Gravatar hesabi bulunamadi.")
 
-    # Google arama ipucu
     q = urllib.parse.quote('"' + email + '"')
     raw(f"   Google dork: \"{email}\"  ->  https://www.google.com/search?q={q}")
     q2 = urllib.parse.quote('"' + email + '" password')
@@ -290,7 +315,7 @@ def domain_lookup(domain):
     whois(domain)
 
 def whois(domain):
-    """Minimal WHOIS sorgusu (port 43, socket, TLS denemeli)."""
+    """Minimal WHOIS sorgusu (port 43)."""
     import ssl as _ssl
     info("WHOIS sorgusu...")
     try:
@@ -354,3 +379,56 @@ def pwned_password(password):
         return 0
     warn("pwnedpasswords API erisilemedi.")
     return -1
+
+# ============================================================
+# URL KISA URL AC (UNSHORTEN)
+# ============================================================
+def url_unshorten(url):
+    """Kisa URL'nin son haline kadar tum yonlendirmeleri goster."""
+    title("URL YONLENDIRME ANALIZI")
+    url = url.strip()
+    if not url:
+        err("URL gerekli.")
+        return None
+    if not url.startswith(("http://", "https://")):
+        url = "https://" + url
+    log("OSINT", f"unshorten: {url}")
+    hops = [url]
+
+    class _Redirect(urllib.request.HTTPRedirectHandler):
+        def redirect_request(self, req, fp, code, msg, headers, newurl):
+            hops.append(newurl)
+            return urllib.request.HTTPRedirectHandler.redirect_request(
+                self, req, fp, code, msg, headers, newurl)
+
+    opener = urllib.request.build_opener(_Redirect)
+    req = urllib.request.Request(url, headers={"User-Agent": core.UA})
+    status = 0
+    final = url
+    try:
+        resp = opener.open(req, timeout=15)
+        final = resp.geturl()
+        status = resp.status
+        resp.close()
+    except urllib.error.HTTPError as e:
+        final = e.geturl() if hasattr(e, "geturl") else url
+        status = e.code
+    except Exception as e:
+        err(f"URL acilamadi: {e}")
+        return None
+
+    if len(hops) == 1:
+        raw(f"   Yonlendirme yok. Direkt yanit: HTTP {status}")
+    else:
+        ok(f"{len(hops) - 1} yonlendirme bulundu:")
+        for i, h in enumerate(hops):
+            raw(f"   {i}. {C.C}{h}{C.END}")
+    raw(f"   SON: {C.G}{final}{C.END}  (HTTP {status})")
+    parsed = urllib.parse.urlparse(final)
+    if parsed.query:
+        raw(f"   Query parametreleri: {parsed.query[:200]}")
+    host = parsed.netloc
+    if host != urllib.parse.urlparse(url).netloc:
+        ok(f"Farkli domaine gidiyor: {host}")
+    log("OSINT", f"unshort result: {final}")
+    return final

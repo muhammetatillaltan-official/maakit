@@ -171,3 +171,63 @@ def json_out(obj, path=None):
     except Exception as e:
         err(f"JSON yazilamadi: {e}")
         return None
+
+# ---------------- Genel istek (method + data destekli) ----------------
+def http_request(method, url, timeout=12, headers=None, data=None, raw_resp=False):
+    """Genel HTTP istegi (GET/POST/PUT/DELETE). (text, status, final_url, rheaders) dondurur."""
+    h = {"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9,en;q=0.8"}
+    if headers:
+        h.update(headers)
+    body = None
+    if data is not None:
+        if isinstance(data, (dict, list)):
+            body = json.dumps(data).encode("utf-8")
+            h.setdefault("Content-Type", "application/json")
+        elif isinstance(data, str):
+            body = data.encode("utf-8")
+        else:
+            body = data
+    req = urllib.request.Request(url, data=body, headers=h, method=method.upper())
+    ctx = ssl.create_default_context()
+    ctx.check_hostname = False
+    ctx.verify_mode = ssl.CERT_NONE
+    data_b = b""
+    status = 0
+    final_url = url
+    rheaders = {}
+    try:
+        with urllib.request.urlopen(req, timeout=timeout, context=ctx) as r:
+            data_b = r.read()
+            status = r.status
+            final_url = r.geturl()
+            rheaders = dict(r.headers.items())
+    except urllib.error.HTTPError as e:
+        status = e.code
+        try:
+            data_b = e.read()
+        except Exception:
+            data_b = b""
+        rheaders = dict(e.headers.items())
+    except Exception:
+        if raw_resp:
+            return None, None, None, None
+        return None, 0, url, {}
+    try:
+        text = data_b.decode("utf-8", errors="replace")
+    except Exception:
+        text = ""
+    if raw_resp:
+        return (text, status, final_url, rheaders)
+    return text, status, final_url, rheaders
+
+# ---------------- Girdi ----------------
+def prompt(msg, secret=False):
+    """Renkli girdi istemi. EOF/CTRL-C'de None doner."""
+    try:
+        if secret:
+            import getpass
+            return getpass.getpass(f"{C.Y}{msg}{C.END} ").strip()
+        return input(f"{C.Y}{msg}{C.END} ").strip()
+    except (EOFError, KeyboardInterrupt):
+        print()
+        return None

@@ -11,3 +11,4 @@ hackit_report_*.txt
 hackit_report_*.json
 wordlist.txt
 .DS_Store
+maakit_report_*.txt
